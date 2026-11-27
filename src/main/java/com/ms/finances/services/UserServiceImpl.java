@@ -9,11 +9,12 @@ import com.ms.finances.models.mappers.WalletMapper;
 import com.ms.finances.repositories.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.apache.catalina.User;
 import org.hibernate.query.Page;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.awt.print.Pageable;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -24,6 +25,7 @@ public class UserServiceImpl implements UserService{
     private final UserMapper userMapper;
     private final WalletService walletService;
     private final WalletMapper walletMapper;
+    private final PasswordEncoder encoder;
 
     @Override
     @Transactional
@@ -33,7 +35,7 @@ public class UserServiceImpl implements UserService{
         userRepository.save(user);
         Wallet wallet = walletService.saveUserWallet(user);
         user.setWallet(wallet);
-
+        user.setPassword(encoder.encode(user.getPassword()));
         userRepository.save(user);
 
         UserResponseDTO responseDTO = userMapper.toResponse(user);
@@ -51,8 +53,13 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    public User findById(UUID userId) {
-        return null;
+    public Users findById(UUID userId) {
+        return userRepository.findById(userId).orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+    }
+
+    @Override
+    public List<Users> findAllByIds(Iterable<UUID> userIds) {
+        return userRepository.findAllById(userIds);
     }
 
     @Override
